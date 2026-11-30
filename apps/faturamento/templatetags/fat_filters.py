@@ -14,3 +14,11 @@ def brl(value):
         return ''
     formatted = f'{v:,.2f}'.replace(',', 'X').replace('.', ',').replace('X', '.')
     return f'R$\xa0{formatted}'
+
+
+@register.filter
+def first_word(value):
+    """Primeira palavra, capitalizada: 'EVOLUTION EMPREENDIMENTO (256)' -> 'Evolution'."""
+    if not value:
+        return ''
+    return str(value).split()[0].capitalize()
