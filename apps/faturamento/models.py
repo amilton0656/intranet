@@ -149,6 +149,13 @@ class Contrato(models.Model):
         help_text='Sobrepõe o mês calculado automaticamente, quando preenchido.'
     )
 
+    incluir_no_fluxo = models.BooleanField(
+        'Incluir no Fluxo Mensal', default=True,
+        help_text='Desmarque para títulos de acerto simbólico: nem o valor '
+                   'pendente (Vendas) nem as baixas desse título (Recebimentos) '
+                   'entram na Análise Anual/Fluxo Mensal até ser marcado.'
+    )
+
     atualizado_em = models.DateTimeField(auto_now=True)
 
     class Meta:

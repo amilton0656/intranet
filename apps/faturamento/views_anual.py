@@ -8,13 +8,25 @@ from collections import defaultdict
 from datetime import date, datetime
 from decimal import Decimal
 
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
 from django.http import FileResponse, Http404
 from django.shortcuts import render
 
 from .models import Contrato, Recebimento
 from .views import _fmt_brl, _fmt_mes
+
+
+def _excluir_titulos_fora_do_fluxo(qs):
+    """Remove do queryset de Recebimento as baixas de títulos marcados para
+    não entrar no Fluxo Mensal (Contrato.incluir_no_fluxo=False) — ex: título
+    de acerto simbólico, cujas baixas futuras não devem contar até aprovação
+    manual (ver Contrato.incluir_no_fluxo)."""
+    excluidos = Contrato.objects.filter(incluir_no_fluxo=False).values_list('codigo_empresa', 'numero_titulo')
+    q_excl = Q()
+    for codigo_empresa, numero_titulo in excluidos:
+        q_excl |= Q(codigo_empresa=codigo_empresa, numero_titulo=numero_titulo)
+    return qs.exclude(q_excl) if q_excl else qs
 
 
 def _empresas_disponiveis():
@@ -90,7 +102,8 @@ def _build_resumo_anual(request):
     }
 
     recebido = defaultdict(lambda: Decimal('0'))
-    for row in (Recebimento.objects.filter(codigo_empresa__in=codigos)
+    recebimentos_qs = _excluir_titulos_fora_do_fluxo(Recebimento.objects.filter(codigo_empresa__in=codigos))
+    for row in (recebimentos_qs
                 .annotate(mes=TruncMonth('data_baixa'))
                 .values('codigo_empresa', 'mes')
                 .annotate(total=Sum('valor_liquido'))):
@@ -99,7 +112,8 @@ def _build_resumo_anual(request):
     # mes_venda_efetivo é uma property Python — soma em Python (poucas
     # centenas de contratos no total, tranquilo).
     vendas = defaultdict(lambda: Decimal('0'))
-    for c in Contrato.objects.filter(codigo_empresa__in=codigos, categoria=Recebimento.INCORPORACAO):
+    for c in Contrato.objects.filter(codigo_empresa__in=codigos, categoria=Recebimento.INCORPORACAO,
+                                      incluir_no_fluxo=True):
         efetivo = c.mes_venda_efetivo
         if efetivo:
             vendas[(c.codigo_empresa, date(efetivo.year, efetivo.month, 1))] += c.valor_total
@@ -154,8 +168,9 @@ def resumo(request):
 
 def fluxo_empresa(request, codigo_empresa):
     """Estágio 2 — fluxo mensal de uma empresa: Vendas | Incorporação | Locações | Total."""
-    recebimentos = Recebimento.objects.filter(codigo_empresa=codigo_empresa)
-    contratos = Contrato.objects.filter(codigo_empresa=codigo_empresa, categoria=Recebimento.INCORPORACAO)
+    recebimentos = _excluir_titulos_fora_do_fluxo(Recebimento.objects.filter(codigo_empresa=codigo_empresa))
+    contratos = Contrato.objects.filter(codigo_empresa=codigo_empresa, categoria=Recebimento.INCORPORACAO,
+                                         incluir_no_fluxo=True)
 
     nome_empresa = recebimentos.values_list('nome_empresa', flat=True).first()
     if not nome_empresa:
@@ -211,8 +226,10 @@ def fluxo_empresa(request, codigo_empresa):
 def _detalhe_mes(inicio, fim, codigo_empresa=None):
     """Monta vendas/incorporação/locação de um mês, opcionalmente restrito a
     uma empresa. `codigo_empresa=None` = todas as empresas (visão consolidada)."""
-    recebimentos_qs = Recebimento.objects.filter(data_baixa__gte=inicio, data_baixa__lt=fim)
-    contratos_qs = Contrato.objects.filter(categoria=Recebimento.INCORPORACAO)
+    recebimentos_qs = _excluir_titulos_fora_do_fluxo(
+        Recebimento.objects.filter(data_baixa__gte=inicio, data_baixa__lt=fim)
+    )
+    contratos_qs = Contrato.objects.filter(categoria=Recebimento.INCORPORACAO, incluir_no_fluxo=True)
     if codigo_empresa:
         recebimentos_qs = recebimentos_qs.filter(codigo_empresa=codigo_empresa)
         contratos_qs = contratos_qs.filter(codigo_empresa=codigo_empresa)
