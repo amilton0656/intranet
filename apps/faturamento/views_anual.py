@@ -11,7 +11,8 @@ from decimal import Decimal
 from django.db.models import Q, Sum
 from django.db.models.functions import TruncMonth
 from django.http import FileResponse, Http404
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from .models import Contrato, Recebimento
 from .views import _fmt_brl, _fmt_mes
@@ -158,12 +159,26 @@ def _build_resumo_anual(request):
         'total_geral_vendas': total_geral_vendas,
         'total_geral_recebimentos': total_geral_recebimentos,
         'filtros': filtros,
+        'pendentes_fluxo': Contrato.objects.filter(incluir_no_fluxo=False).order_by('-valor_total'),
     }
 
 
 def resumo(request):
     contexto = _build_resumo_anual(request)
     return render(request, 'faturamento/anual_resumo.html', contexto)
+
+
+def toggle_incluir_no_fluxo(request, codigo_empresa, numero_titulo):
+    """Liga/desliga Contrato.incluir_no_fluxo a partir do checkbox na tela de
+    resumo (título de acerto simbólico — ver models.Contrato.incluir_no_fluxo)."""
+    if request.method != 'POST':
+        raise Http404()
+    contrato = get_object_or_404(Contrato, codigo_empresa=codigo_empresa, numero_titulo=numero_titulo)
+    contrato.incluir_no_fluxo = 'incluir_no_fluxo' in request.POST
+    contrato.save(update_fields=['incluir_no_fluxo'])
+    querystring = request.POST.get('querystring', '')
+    url = reverse('faturamento:resumo')
+    return redirect(f'{url}?{querystring}' if querystring else url)
 
 
 def fluxo_empresa(request, codigo_empresa):
