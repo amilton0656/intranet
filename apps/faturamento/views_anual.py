@@ -159,7 +159,7 @@ def _build_resumo_anual(request):
         'total_geral_vendas': total_geral_vendas,
         'total_geral_recebimentos': total_geral_recebimentos,
         'filtros': filtros,
-        'pendentes_fluxo': Contrato.objects.filter(incluir_no_fluxo=False).order_by('-valor_total'),
+        'pendentes_fluxo': Contrato.objects.filter(revisar_no_fluxo=True).order_by('-valor_total'),
     }
 
 

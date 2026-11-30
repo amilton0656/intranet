@@ -67,7 +67,7 @@
 
 {% if pendentes_fluxo %}
 <div class="fat-acerto-box">
-  <div class="fat-acerto-box__title"><i class="bi bi-exclamation-triangle me-1"></i>Títulos de acerto — fora do Fluxo Mensal</div>
+  <div class="fat-acerto-box__title"><i class="bi bi-exclamation-triangle me-1"></i>Títulos de acerto — revisão manual</div>
   <table class="table table-sm mb-0">
     <thead>
       <tr><th>Empresa</th><th>Título</th><th>Cliente</th><th class="text-end">Valor Total</th><th class="text-center">Incluir no fluxo</th></tr>
@@ -83,7 +83,8 @@
           <form method="post" action="{% url 'faturamento:toggle_incluir_no_fluxo' c.codigo_empresa c.numero_titulo %}" class="d-inline m-0">
             {% csrf_token %}
             <input type="hidden" name="querystring" value="{{ request.GET.urlencode }}">
-            <input type="checkbox" name="incluir_no_fluxo" onchange="this.form.submit()" title="Marque para incluir este título no Fluxo Mensal/Análise Anual">
+            <input type="checkbox" name="incluir_no_fluxo" {% if c.incluir_no_fluxo %}checked{% endif %}
+                   onchange="this.form.submit()" title="Marque para incluir este título no Fluxo Mensal/Análise Anual">
           </form>
         </td>
       </tr>

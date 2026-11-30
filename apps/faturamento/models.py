@@ -155,6 +155,12 @@ class Contrato(models.Model):
                    'pendente (Vendas) nem as baixas desse título (Recebimentos) '
                    'entram na Análise Anual/Fluxo Mensal até ser marcado.'
     )
+    revisar_no_fluxo = models.BooleanField(
+        'Mostrar na revisão do Fluxo Mensal', default=False,
+        help_text='Mantém este título sempre visível na caixa de revisão da '
+                   'tela /faturamento/, com o checkbox de Incluir no Fluxo '
+                   'ali do lado — pra poder ligar/desligar sem precisar do Admin.'
+    )
 
     atualizado_em = models.DateTimeField(auto_now=True)
 

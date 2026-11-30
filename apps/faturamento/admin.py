@@ -33,7 +33,8 @@ class ParcelaPendenteAdmin(admin.ModelAdmin):
 @admin.register(Contrato)
 class ContratoAdmin(admin.ModelAdmin):
     list_display = ('numero_titulo', 'nome_empresa', 'nome_cliente', 'categoria',
-                     'mes_venda', 'mes_venda_manual', 'valor_total', 'incluir_no_fluxo')
-    list_filter = ('categoria', 'nome_empresa', 'incluir_no_fluxo')
+                     'mes_venda', 'mes_venda_manual', 'valor_total',
+                     'incluir_no_fluxo', 'revisar_no_fluxo')
+    list_filter = ('categoria', 'nome_empresa', 'incluir_no_fluxo', 'revisar_no_fluxo')
     search_fields = ('numero_titulo', 'nome_cliente')
-    list_editable = ('mes_venda_manual', 'incluir_no_fluxo')
+    list_editable = ('mes_venda_manual', 'incluir_no_fluxo', 'revisar_no_fluxo')
